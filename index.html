@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101827">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Quiz Arena</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <style>
+    :root { color-scheme: dark; --bg:#0b1220; --panel:#141f31; --panel2:#1c2a40; --muted:#9aabc2; --line:#2b3b53; --white:#f4f7fb; --green:#25c28a; --red:#ff6b70; --amber:#ffc15a; }
+    * { box-sizing:border-box }
+    body { margin:0; min-height:100vh; background:radial-gradient(ellipse at top,#1b2b45 0,#0b1220 58%); color:var(--white); font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+    .wrap { width:min(760px,100%); margin:auto; padding: max(20px,env(safe-area-inset-top)) 16px max(30px,env(safe-area-inset-bottom)); }
+    header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:22px; }
+    .brand { font-weight:900; letter-spacing:.11em; font-size:1.1rem; }
+    .tag { color:var(--muted); font-size:.75rem; border:1px solid var(--line); border-radius:99px; padding:5px 9px; }
+    h1 { font-size:clamp(1.8rem,6vw,2.5rem); line-height:1.05; margin:8px 0 10px; }
+    h2 { font-size:1.12rem; margin:0 0 12px; }
+    p { color:var(--muted); margin:0 0 14px; }
+    .panel { background:rgba(20,31,49,.94); border:1px solid var(--line); border-radius:20px; padding:18px; margin:14px 0; box-shadow:0 12px 34px #0003; }
+    .muted { color:var(--muted); font-size:.9rem; }
+    .small { font-size:.78rem; color:var(--muted); }
+    .row { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .stack { display:grid; gap:10px; }
+    .btn { appearance:none; border:0; border-radius:13px; padding:13px 16px; background:#2a3c57; color:white; font:700 1rem system-ui; cursor:pointer; min-height:48px; }
+    .btn:disabled { opacity:.45; cursor:not-allowed; }
+    .btn.primary { background:var(--green); color:#062319; }
+    .btn.ghost { background:transparent; border:1px solid var(--line); }
+    .btn.danger { background:#532b36; color:#ffdce0; }
+    .btn.full { width:100%; }
+    input, select { width:100%; padding:13px; border-radius:12px; border:1px solid var(--line); background:#0e1929; color:white; font:inherit; }
+    label { display:block; color:var(--muted); font-size:.85rem; margin:12px 0 6px; }
+    .role-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .role-card { text-align:left; padding:18px; min-height:112px; background:var(--panel2); border:1px solid var(--line); border-radius:16px; color:white; cursor:pointer; }
+    .role-card strong { display:block; font-size:1.1rem; margin:7px 0 3px; }
+    .role-card span { color:var(--muted); font-size:.8rem; }
+    .big-number { font-size:2.7rem; font-weight:900; font-variant-numeric:tabular-nums; }
+    .status { display:inline-flex; align-items:center; gap:7px; border-radius:99px; padding:6px 10px; background:#26354a; color:#dbe6f5; font-size:.78rem; }
+    .dot { width:8px; height:8px; border-radius:50%; background:var(--amber); }
+    .dot.green { background:var(--green); }
+    .dot.red { background:var(--red); }
+    .buzzer { border:0; border-radius:24px; width:min(78vw,300px); aspect-ratio:1; margin:18px auto; display:flex; flex-direction:column; align-items:center; justify-content:center; color:white; font-weight:900; box-shadow:inset 0 -12px 0 #0003,0 16px 36px #0005; touch-action:manipulation; user-select:none; -webkit-user-select:none; }
+    .buzzer:active { transform:translateY(5px); box-shadow:inset 0 -5px 0 #0003,0 8px 20px #0005; }
+    .buzzer .num { font-size:3.1rem; line-height:1; }
+    .buzzer .word { font-size:1rem; letter-spacing:.12em; margin-top:9px; }
+    .player1 { background:#2878d0; } .player2 { background:#15966a; } .player3 { background:#c18120; } .player4 { background:#9558c7; }
+    .player-list { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+    .player-chip { background:#0e1929; border:1px solid var(--line); border-radius:12px; padding:10px; }
+    .player-chip b { display:block; }
+    .meter { height:9px; background:#0a1320; border-radius:99px; overflow:hidden; margin:9px 0; }
+    .meter > div { height:100%; width:0%; background:var(--green); transition:width .12s; }
+    .hit { display:grid; grid-template-columns:38px 1fr auto; gap:10px; align-items:center; padding:11px 0; border-bottom:1px solid var(--line); }
+    .hit:last-child { border:0; }
+    .rank { width:30px; height:30px; display:grid; place-items:center; border-radius:50%; background:#26354a; font-weight:800; }
+    .hidden { display:none !important; }
+    .notice { border-left:3px solid var(--amber); padding:10px 12px; background:#30291d; color:#f5dfb8; border-radius:8px; font-size:.85rem; }
+    .success { border-left-color:var(--green); background:#142d29; color:#c9f4e4; }
+    footer { color:#71839c; font-size:.75rem; text-align:center; padding:18px 8px; }
+    @media (max-width:420px) { .panel{padding:15px} .role-grid{grid-template-columns:1fr} }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">QUIZ ARENA</div>
+    <div class="tag">SOUND-BASED BUZZER</div>
+  </header>
+
+  <main id="home">
+    <h1>Let's play.</h1>
+    <p>Choose how this phone will participate. Use one host phone and four player phones in the same room.</p>
+    <div class="role-grid">
+      <button class="role-card" id="chooseHost"><div>🎙️</div><strong>Host / Listener</strong><span>Listen, detect tones and manage the round.</span></button>
+      <button class="role-card" id="choosePlayer"><div>🔔</div><strong>Player buzzer</strong><span>Choose a player number and sound your buzzer.</span></button>
+    </div>
+    <div class="panel">
+      <h2>Assigned test tones</h2>
+      <div class="player-list" id="frequencyList"></div>
+      <p class="small" style="margin:12px 0 0">These are initial test frequencies. We can adjust them after testing your actual phones and room.</p>
+    </div>
+  </main>
+
+  <section id="playerSetup" class="hidden">
+    <button class="btn ghost" id="backFromPlayer">← Back</button>
+    <h1>Player setup</h1>
+    <p>Choose the number assigned to you. Each number has its own sound.</p>
+    <div class="panel">
+      <label for="playerSelect">Your player number</label>
+      <select id="playerSelect">
+        <option value="1">Player 1 — 600 Hz</option>
+        <option value="2">Player 2 — 850 Hz</option>
+        <option value="3">Player 3 — 1,150 Hz</option>
+        <option value="4">Player 4 — 1,500 Hz</option>
+      </select>
+      <button class="btn primary full" id="enablePlayerAudio" style="margin-top:14px">Enable buzzer sound</button>
+    </div>
+    <div id="playerReady" class="panel hidden" style="text-align:center">
+      <div class="status"><span class="dot green"></span> BUZZER READY</div>
+      <h2 id="playerTitle" style="margin-top:14px">PLAYER 1</h2>
+      <p id="playerFrequency">600 Hz test tone</p>
+      <button id="buzzButton" class="buzzer player1" disabled>
+        <span class="num">1</span><span class="word">BUZZ!</span>
+      </button>
+      <p class="small">Tap once when you want to answer. The tone will play briefly.</p>
+      <button class="btn ghost full" id="changePlayer">Change player</button>
+    </div>
+  </section>
+
+  <section id="host" class="hidden">
+    <button class="btn ghost" id="backFromHost">← Back</button>
+    <h1>Host control</h1>
+    <p>The host phone listens for the four tones through its microphone.</p>
+    <div class="panel">
+      <div class="row"><h2>Microphone</h2><span class="status" id="micStatus"><span class="dot"></span> Not listening</span></div>
+      <p class="small">Allow microphone access when your browser asks. Keep this page open and the screen awake.</p>
+      <button class="btn primary full" id="startListening">Start microphone & listen</button>
+      <button class="btn danger full hidden" id="stopListening" style="margin-top:8px">Stop listening</button>
+      <div class="meter"><div id="levelBar"></div></div>
+      <div class="row"><span class="small">Input level</span><span class="small" id="levelText">Waiting</span></div>
+    </div>
+    <div class="panel">
+      <div class="row"><h2>Round controls</h2><span class="status" id="roundStatus">Round stopped</span></div>
+      <label for="tieWindow">Possible-tie window</label>
+      <select id="tieWindow">
+        <option value="200">200 milliseconds</option>
+        <option value="300" selected>300 milliseconds</option>
+        <option value="400">400 milliseconds</option>
+        <option value="500">500 milliseconds</option>
+      </select>
+      <div class="row" style="margin-top:14px">
+        <button class="btn primary" id="startRound" disabled>Start round</button>
+        <button class="btn ghost" id="endRound" disabled>End round</button>
+        <button class="btn ghost" id="resetRound">Reset</button>
+      </div>
+      <p class="small" style="margin-top:12px">Start the round only after the microphone is listening and all four players are ready.</p>
+    </div>
+    <div class="panel">
+      <div class="row"><h2>Response order</h2><span class="big-number" id="hitCount">0</span></div>
+      <div id="tieNotice" class="notice hidden" style="margin-bottom:12px">Possible tie: these detections were very close together. Check the audio/video or repeat the question.</div>
+      <div id="hits"><p class="muted">No responses yet. Start a round and ask a question.</p></div>
+    </div>
+    <div class="panel">
+      <h2>Detection guide</h2>
+      <div class="player-list" id="hostFrequencyList"></div>
+      <p class="small" style="margin:12px 0 0">The microphone detects sound arriving at the host phone, not the exact moment a player touches their screen. Distance, speaker volume, echoes and background noise can affect the order.</p>
+    </div>
+  </section>
+  <footer>Quiz Arena prototype • Keep all five phones in the same room for sound-based testing.</footer>
+</div>
+
+<script>
+(() => {
+  const PLAYERS = [
+    { id: 1, hz: 600, name: "Player 1", cls: "player1" },
+    { id: 2, hz: 850, name: "Player 2", cls: "player2" },
+    { id: 3, hz: 1150, name: "Player 3", cls: "player3" },
+    { id: 4, hz: 1500, name: "Player 4", cls: "player4" }
+  ];
+  const $ = id => document.getElementById(id);
+  const views = ["home","playerSetup","host"];
+  let audioCtx = null, oscillator = null, gainNode = null;
+  let micStream = null, micCtx = null, processor = null, micSource = null;
+  let listening = false, roundActive = false, hits = [], lastDetected = {};
+  let consecutive = [0,0,0,0], audioEnabled = false;
+  let currentPlayer = 1, lastHitTime = 0;
+
+  function show(view) { views.forEach(v => $(v).classList.toggle("hidden", v !== view)); }
+  function player(id) { return PLAYERS.find(p => p.id === Number(id)); }
+  function renderFreq(target) {
+    $(target).innerHTML = PLAYERS.map(p => `<div class="player-chip"><b>${p.name}</b><span class="small">${p.hz} Hz</span></div>`).join("");
+  }
+  renderFreq("frequencyList"); renderFreq("hostFrequencyList");
+
+  $("chooseHost").onclick = () => show("host");
+  $("choosePlayer").onclick = () => show("playerSetup");
+  $("backFromPlayer").onclick = () => { stopTone(); show("home"); };
+  $("backFromHost").onclick = () => { stopMic(); roundActive = false; show("home"); };
+  $("changePlayer").onclick = () => { stopTone(); $("playerReady").classList.add("hidden"); $("enablePlayerAudio").classList.remove("hidden"); };
+  $("playerSelect").onchange = () => { currentPlayer = Number($("playerSelect").value); };
+
+  async function getAudioContext() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) throw new Error("This browser does not support Web Audio.");
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === "suspended") await audioCtx.resume();
+    return audioCtx;
+  }
+  $("enablePlayerAudio").onclick = async () => {
+    try {
+      await getAudioContext();
+      audioEnabled = true;
+      currentPlayer = Number($("playerSelect").value);
+      updatePlayerScreen();
+      $("enablePlayerAudio").classList.add("hidden");
+      $("playerReady").classList.remove("hidden");
+    } catch(e) { alert("Could not enable sound: " + e.message); }
+  };
+  function updatePlayerScreen() {
+    const p = player(currentPlayer);
+    $("playerTitle").textContent = p.name.toUpperCase();
+    $("playerFrequency").textContent = p.hz + " Hz test tone";
+    const b = $("buzzButton");
+    b.className = "buzzer " + p.cls;
+    b.querySelector(".num").textContent = p.id;
+    b.disabled = !audioEnabled;
+  }
+  function stopTone() {
+    if (oscillator) { try { oscillator.stop(); } catch(e) {} oscillator = null; }
+  }
+  function playTone(id) {
+    if (!audioCtx || audioCtx.state !== "running") return;
+    stopTone();
+    const p = player(id);
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = p.hz;
+    const now = audioCtx.currentTime;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.65, now + 0.025);
+    gain.gain.setValueAtTime(0.65, now + 0.42);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    oscillator = osc;
+    osc.start(now); osc.stop(now + 0.50);
+    osc.onended = () => { if (oscillator === osc) oscillator = null; };
+  }
+  $("buzzButton").addEventListener("click", async () => {
+    try {
+      if (audioCtx && audioCtx.state === "suspended") await audioCtx.resume();
+      playTone(currentPlayer);
+      $("buzzButton").querySelector(".word").textContent = "SENT!";
+      setTimeout(() => $("buzzButton").querySelector(".word").textContent = "BUZZ!", 650);
+    } catch(e) { alert("Sound could not play. Tap Enable buzzer sound again."); }
+  });
+
+  // Goertzel detector. It measures energy around each assigned frequency in each audio block.
+  function goertzelPower(samples, sampleRate, targetHz) {
+    const n = samples.length;
+    const k = Math.round((n * targetHz) / sampleRate);
+    const omega = (2 * Math.PI * k) / n;
+    const coeff = 2 * Math.cos(omega);
+    let q0 = 0, q1 = 0, q2 = 0;
+    let sumSq = 0;
+    for (let i = 0; i < n; i++) {
+      const window = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1));
+      const x = samples[i] * window;
+      sumSq += x * x;
+      q0 = coeff * q1 - q2 + x;
+      q2 = q1; q1 = q0;
+    }
+    const power = q1*q1 + q2*q2 - coeff*q1*q2;
+    return { power, sumSq, concentration: power / Math.max(1e-12, n * sumSq) };
+  }
+
+  async function startMic() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error("Microphone access requires a secure HTTPS website (or localhost).");
+    }
+    micStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      video: false
+    });
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    micCtx = new Ctx();
+    await micCtx.resume();
+    micSource = micCtx.createMediaStreamSource(micStream);
+    processor = micCtx.createScriptProcessor(4096, 1, 1);
+    const mute = micCtx.createGain(); mute.gain.value = 0;
+    micSource.connect(processor); processor.connect(mute); mute.connect(micCtx.destination);
+    processor.onaudioprocess = event => {
+      if (!listening) return;
+      const data = event.inputBuffer.getChannelData(0);
+      let rms = 0;
+      for (let i=0;i<data.length;i++) rms += data[i]*data[i];
+      rms = Math.sqrt(rms / data.length);
+      $("levelBar").style.width = Math.min(100, rms * 650) + "%";
+      $("levelText").textContent = rms < 0.003 ? "Quiet" : rms < 0.02 ? "Low" : "Sound detected";
+      if (!roundActive || rms < 0.0035) { consecutive = [0,0,0,0]; return; }
+      const candidates = PLAYERS.map((p, idx) => {
+        const result = goertzelPower(data, micCtx.sampleRate, p.hz);
+        return { p, idx, concentration: result.concentration };
+      });
+      const now = performance.now();
+      candidates.forEach(c => {
+        // Require a clear narrowband signal over two consecutive audio blocks.
+        if (c.concentration > 0.045) consecutive[c.idx]++; else consecutive[c.idx] = 0;
+        if (consecutive[c.idx] >= 2 && now - (lastDetected[c.p.id] || 0) > 1100) {
+          lastDetected[c.p.id] = now;
+          recordHit(c.p.id, now);
+          consecutive[c.idx] = 0;
+        }
+      });
+    };
+    listening = true;
+    $("micStatus").innerHTML = '<span class="dot green"></span> Listening';
+    $("startListening").classList.add("hidden");
+    $("stopListening").classList.remove("hidden");
+    $("startRound").disabled = false;
+  }
+  function stopMic() {
+    listening = false; roundActive = false;
+    if (processor) { processor.onaudioprocess = null; try { processor.disconnect(); } catch(e){} processor = null; }
+    if (micSource) { try { micSource.disconnect(); } catch(e){} micSource = null; }
+    if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+    if (micCtx) { micCtx.close().catch(()=>{}); micCtx = null; }
+    $("micStatus").innerHTML = '<span class="dot"></span> Not listening';
+    $("startListening").classList.remove("hidden");
+    $("stopListening").classList.add("hidden");
+    $("startRound").disabled = true; $("endRound").disabled = true;
+    $("roundStatus").textContent = "Round stopped";
+    $("levelBar").style.width = "0%"; $("levelText").textContent = "Waiting";
+  }
+  $("startListening").onclick = async () => {
+    $("startListening").disabled = true;
+    try { await startMic(); }
+    catch(e) { alert("Could not start microphone: " + e.message); }
+    finally { $("startListening").disabled = false; }
+  };
+  $("stopListening").onclick = stopMic;
+  $("startRound").onclick = () => {
+    if (!listening) return;
+    roundActive = true; consecutive = [0,0,0,0]; lastDetected = {};
+    $("roundStatus").textContent = "Round active";
+    $("startRound").disabled = true; $("endRound").disabled = false;
+  };
+  $("endRound").onclick = () => {
+    roundActive = false;
+    $("roundStatus").textContent = "Round ended";
+    $("startRound").disabled = false; $("endRound").disabled = true;
+  };
+  $("resetRound").onclick = () => {
+    hits = []; lastDetected = {}; consecutive = [0,0,0,0];
+    renderHits(); $("tieNotice").classList.add("hidden");
+    if (listening) { $("roundStatus").textContent = "Ready for round"; roundActive = false; $("startRound").disabled = false; $("endRound").disabled = true; }
+  };
+  function recordHit(id, detectedAt) {
+    if (!roundActive) return;
+    const p = player(id);
+    const elapsed = hits.length ? Math.max(0, detectedAt - hits[0].detectedAt) : 0;
+    const hit = { id, name:p.name, hz:p.hz, detectedAt, elapsed };
+    hits.push(hit);
+    const tieMs = Number($("tieWindow").value);
+    if (hits.length > 1) {
+      const previous = hits[hits.length - 2];
+      if (Math.abs(hit.detectedAt - previous.detectedAt) <= tieMs) $("tieNotice").classList.remove("hidden");
+    }
+    renderHits();
+  }
+  function renderHits() {
+    $("hitCount").textContent = hits.length;
+    if (!hits.length) { $("hits").innerHTML = '<p class="muted">No responses yet. Start a round and ask a question.</p>'; return; }
+    $("hits").innerHTML = hits.map((h,i) => `<div class="hit"><div class="rank">${i+1}</div><div><b>${h.name}</b><div class="small">${h.hz} Hz${i===0 ? " · First detected" : ""}</div></div><div class="small">${i===0 ? "1st" : "+"+(h.elapsed/1000).toFixed(2)+"s"}</div></div>`).join("");
+  }
+  window.addEventListener("beforeunload", () => { stopMic(); stopTone(); });
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+  }
+})();
+</script>
+</body>
+</html>
